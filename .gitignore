@@ -1,0 +1,34 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/*.iml
+*.jks
+keystore.properties
+apk.env
+# Secrets and signing — never commit
+keystore/
+*.p12
+app_token
+apk.env.*
+!apk.env.example
+.env.local
+.secrets/
+
+# Local APKs and Android build output
+*.apk
+*.apks
+
+# Cloudflare Wrangler local state
+worker/.wrangler/
+.wrangler/
+
+# Capacitor webDir (build output)
+www/

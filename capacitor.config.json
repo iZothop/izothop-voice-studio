@@ -1,0 +1,17 @@
+{
+  "appId": "ru.izothop.sonara",
+  "appName": "iZothop Voice",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0c0c0d"
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
+    }
+  }
+}

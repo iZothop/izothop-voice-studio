@@ -1,0 +1,37 @@
+Third-party notices for iZothop Voice Studio
+================================
+
+iZothop Voice Studio is licensed under the GNU General Public License v3.0.
+This file lists other licenses that apply to bundled or used components.
+Copyright © 2026 Mikhail Shmidt.
+
+Runtime and bundled libraries
+-----------------------------
+
+Most npm dependencies are MIT, ISC, or Apache-2.0 licensed (React, Vite,
+Capacitor, TanStack, Tailwind, Lucide, and others). Their license texts
+are included in the corresponding packages under node_modules/<name>/LICENSE.
+
+lamejs (MP3 encoding) is licensed under the GNU Lesser General Public
+License v3.0. A combined work may be distributed under the GNU GPL v3.
+
+lightningcss is licensed under the Mozilla Public License 2.0.
+
+RNNoise (noise suppression, WebAssembly)
+----------------------------------------
+The RNNoise algorithm and reference implementation are Copyright (c)
+Jean-Marc Valin / Xiph.Org and are typically distributed under a
+BSD-3-Clause license. The WebAssembly module bundled with this app under
+src/lib/audio/vendor/ is used for on-device denoising. See the upstream
+project: https://github.com/xiph/rnnoise
+
+Services used at runtime (not bundled)
+--------------------------------------
+
+- xAI API (https://api.x.ai), only if the user enters an API key or
+  points the app at their own proxy. Terms: the xAI provider.
+- Yandex Speller (https://speller.yandex.net), optional spelling check.
+  Network service; not shipped in the APK.
+
+Nothing in this file grants permission to use trademarks of the listed
+projects or services.

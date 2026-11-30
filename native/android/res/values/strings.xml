@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">iZothop Voice</string>
+    <string name="title_activity_main">iZothop Voice Studio</string>
+    <string name="package_name">ru.izothop.sonara</string>
+    <string name="custom_url_scheme">ru.izothop.sonara</string>
+    <string name="shortcut_record_short">Начать запись</string>
+    <string name="shortcut_record_long">Начать запись в iZothop Voice</string>
+    <string name="widget_record_name">Запись iZothop Voice</string>
+    <string name="widget_record_desc">Запуск записи в одно касание</string>
+</resources>

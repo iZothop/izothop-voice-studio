@@ -1,0 +1,44 @@
+name: Bug
+description: Something in iZothop Voice Studio is broken
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste API keys, proxy tokens, or keystore passwords."
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "1.9.0 (22)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      placeholder: "Huawei Pura 80, HarmonyOS / Android 12"
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build type
+      options:
+        - Public APK (no preset connection)
+        - Personal / preconfigured APK
+        - Built from source
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
