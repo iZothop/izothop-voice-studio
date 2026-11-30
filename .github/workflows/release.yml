@@ -1,0 +1,130 @@
+name: Release public APK
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish public APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Decode signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "Missing signing secrets. Required: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD." >&2
+            exit 1
+          fi
+          mkdir -p keystore
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > keystore/release.jks
+          KEYSTORE_ABS="$(pwd)/keystore/release.jks"
+          cat > keystore/keystore.properties <<PROP
+          storeFile=${KEYSTORE_ABS}
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          PROP
+          # Trim accidental leading spaces from the heredoc
+          sed -i 's/^[[:space:]]*//' keystore/keystore.properties
+
+      - name: Resolve version
+        id: ver
+        run: |
+          set -euo pipefail
+          NAME="${GITHUB_REF_NAME#v}"
+          GRADLE=""
+          if [ -f android/app/build.gradle ]; then
+            GRADLE=android/app/build.gradle
+          fi
+          CODE=""
+          if [ -n "$GRADLE" ]; then
+            CODE="$(python3 -c 'import re,sys; t=open(sys.argv[1]).read(); m=re.search(r"versionCode\s+(\d+)", t); print(m.group(1) if m else "")' "$GRADLE")"
+          fi
+          if [ -z "$CODE" ]; then
+            echo "android/app/build.gradle with versionCode is required on the tagged commit." >&2
+            exit 1
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "apk=iZothop-Voice-Studio-${NAME}.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Build public APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build-apk.sh scripts/sync-native-android.sh
+          if [ -d native/android ] && [ -d android/app/src/main ]; then
+            bash scripts/sync-native-android.sh
+          fi
+          bash scripts/build-apk.sh "${{ steps.ver.outputs.code }}" "${{ steps.ver.outputs.name }}" "${{ steps.ver.outputs.apk }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iZothop-Voice-Studio-${{ steps.ver.outputs.name }}
+          path: ${{ steps.ver.outputs.apk }}
+          if-no-files-found: error
+
+      - name: Extract changelog
+        id: notes
+        run: |
+          python3 - << 'PY'
+          import os, pathlib, re
+          name = os.environ["TAG_NAME"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pat = rf"^## {re.escape(name)}\b.*$"
+          m = re.search(pat, text, re.M)
+          body = f"iZothop Voice Studio {name}.\n"
+          if m:
+              start = m.start()
+              nxt = re.search(r"^## ", text[m.end():], re.M)
+              chunk = text[start: m.end()+nxt.start() if nxt else None].strip()
+              body = chunk + "\n"
+          pathlib.Path("release-notes.md").write_text(body, encoding="utf-8")
+          PY
+        env:
+          TAG_NAME: ${{ steps.ver.outputs.name }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: iZothop Voice Studio ${{ steps.ver.outputs.name }}
+          body_path: release-notes.md
+          files: ${{ steps.ver.outputs.apk }}
+          fail_on_unmatched_files: true
+          generate_release_notes: false
